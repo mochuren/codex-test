@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>嵌入式组 · 日报周报填写工具 v1.0</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --line:#dbe2f2; --text:#273142; --muted:#6b7280; --primary:#2563eb; --primary-soft:#e8efff; --danger:#dc2626; --ok:#16a34a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif; font-size:14px; }
+  .wrap { max-width:1240px; margin:0 auto; padding:24px 18px 36px; }
+  h1 { margin:0 0 8px; text-align:center; font-size:28px; }
+  h2 { margin:0 0 12px; font-size:18px; border-left:4px solid var(--primary); padding-left:10px; }
+  .subtitle { text-align:center; color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin:14px 0; box-shadow:0 2px 10px rgba(15,23,42,.04); }
+  .tabs { display:flex; gap:8px; justify-content:center; margin:16px 0; }
+  .tab { border:1px solid var(--line); background:#fff; color:var(--text); border-radius:8px; padding:9px 18px; cursor:pointer; font-weight:600; }
+  .tab.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .meta-row { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:center; }
+  label { display:inline-flex; align-items:center; gap:6px; }
+  input, select, textarea { border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; color:var(--text); background:#fff; }
+  input[type="date"] { min-width:150px; }
+  input[type="number"] { text-align:center; }
+  .name-input { width:150px; }
+  .tip { margin:6px 0 12px; color:#5f6b7a; line-height:1.7; }
+  .guidance { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px; margin-top:10px; }
+  .guide-item { background:#f8fafc; border:1px solid #e5eaf5; border-radius:6px; padding:9px 10px; line-height:1.55; }
+  .guide-item strong { color:#1d4ed8; }
+  .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  table { width:100%; border-collapse:collapse; min-width:980px; }
+  th, td { border-bottom:1px solid #e9edf7; border-right:1px solid #eef2fa; padding:7px; vertical-align:top; }
+  th { background:#f8faff; text-align:center; font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  td.num, td.action-cell, td.hour-cell { text-align:center; vertical-align:middle; }
+  td textarea { width:100%; min-height:34px; resize:vertical; border:none; background:transparent; padding:3px 4px; outline:none; }
+  td input, td select { width:100%; border:none; background:transparent; padding:3px 4px; outline:none; }
+  .hour-input { width:68px !important; border:1px solid var(--line) !important; text-align:center; background:#fff !important; }
+  .total-row td { background:#fbfcff; font-weight:600; }
+  .btn-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; align-items:center; }
+  .btn { border:0; border-radius:7px; padding:9px 14px; cursor:pointer; font-weight:600; font-size:14px; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-outline { background:#fff; color:#1f2937; border:1px solid var(--line); }
+  .btn-success { background:var(--ok); color:#fff; }
+  .btn-danger { background:#fee2e2; color:#991b1b; padding:6px 9px; }
+  .error-banner { display:none; margin:8px 0 10px; border:1px solid #fecaca; background:#fff1f2; color:#991b1b; border-radius:6px; padding:8px 10px; }
+  .error-banner.show { display:block; }
+  .field-error { outline:2px solid #ef4444; outline-offset:-2px; background:#fff7f7; }
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+  .stat-card { border:1px solid var(--line); border-radius:8px; padding:10px; background:#fbfdff; }
+  .cat-label { font-weight:700; margin-bottom:6px; }
+  .cat-hour { font-size:20px; font-weight:700; color:#1d4ed8; }
+  .cat-pct { float:right; color:var(--muted); margin-top:4px; }
+  .cat-bar { height:7px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin-top:7px; }
+  .cat-bar-fill { height:100%; background:#4f7cff; }
+  .preview { width:100%; min-height:300px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; line-height:1.6; white-space:pre; }
+  .hidden { display:none !important; }
+  .status { color:var(--muted); }
+  @media (max-width: 720px) { .wrap { padding:18px 10px 28px; } h1 { font-size:22px; } .tabs { justify-content:stretch; } .tab { flex:1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>嵌入式组 · 日报周报填写工具</h1>
+  <p class="subtitle">统一 A-F 财务统计口径，支持钉钉日志一键复制和 Markdown 下载 <strong>v1.0</strong></p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="daily-tab" type="button" onclick="setMode('daily')">日报</button>
+    <button class="tab" id="weekly-tab" type="button" onclick="setMode('weekly')">周报</button>
+  </div>
+
+  <div class="card"><h2>基本信息</h2><div class="error-banner" id="meta-error"></div><div class="meta-row">
+    <label>姓名：<input class="name-input" id="m-name" list="member-list" placeholder="输入或选择姓名" autocomplete="off"></label><datalist id="member-list"></datalist>
+    <label class="daily-only">日期：<input type="date" id="m-date"></label>
+    <label class="weekly-only hidden">年度周次：<span id="week-badge">第 -- 周</span><input type="number" id="m-week" min="1" max="53" style="width:72px"></label>
+    <label class="weekly-only hidden">本周起止：<input type="date" id="m-week-start"><span>至</span><input type="date" id="m-week-end"></label>
+  </div></div>
+
+  <div class="card"><h2 id="done-title">一、今日完成工作</h2><div class="error-banner" id="done-error"></div><p class="tip">每条工作单独一行，必须保留任务类别（A-F）和任务标签，用于财务研发费用统计。</p>
+    <div class="guidance"><div class="guide-item"><strong>A 核心研发：</strong>嵌入式开发、软件开发、算法、方案选型等，例如驱动开发、固件功能、协议实现。</div><div class="guide-item"><strong>B 支撑性工作：</strong>调试、测试、文档、集成联调等，例如板级 bring-up、上位机联调、回归验证。</div><div class="guide-item"><strong>C 产品/项目协调：</strong>样机、转产、送检、供应商跟进等项目推进类事项。</div><div class="guide-item"><strong>D 客户服务：</strong>现场服务、客户支持、技术支持、故障排查等外部问题支持。</div><div class="guide-item"><strong>E 常规运维：</strong>例行运维、问题修复、硬件库维护，例如缺陷修复、历史版本维护。</div><div class="guide-item"><strong>F 日常管理：</strong>工作报告、绩效沟通、其他非研发，例如日报周报、会议和培训。</div></div>
+    <div class="table-wrap"><table><thead><tr><th>序号</th><th style="width:14%">产品名称</th><th style="width:14%">项目名称</th><th style="width:20%">具体事项</th><th>任务类别</th><th>任务标签</th><th>AI辅助</th><th>耗时(h)</th><th>产出/成果</th><th></th></tr></thead><tbody id="done-body"></tbody><tfoot><tr class="total-row"><td colspan="7" style="text-align:right">总工时：</td><td id="done-total" style="text-align:center">0</td><td colspan="2">h</td></tr></tfoot></table></div>
+    <div class="btn-row"><button class="btn btn-outline" type="button" onclick="addRow('done')">+ 添加完成工作</button></div></div>
+
+  <div class="card weekly-only hidden"><h2>二、本周工时统计</h2><p class="tip">根据本周完成工作自动汇总，无需手动填写。</p><div class="stat-grid" id="stat-grid"></div><p class="status">本周总工时：<strong id="stat-total-val">0</strong> h</p></div>
+
+  <div class="card"><h2 id="plan-title">二、明日工作计划</h2><div class="error-banner" id="plan-error"></div><div class="table-wrap"><table><thead><tr><th>序号</th><th style="width:14%">产品名称</th><th style="width:14%">项目名称</th><th style="width:20%">计划事项</th><th>任务类别</th><th>任务标签</th><th>AI辅助</th><th>预计耗时(h)</th><th>预期产出</th><th></th></tr></thead><tbody id="plan-body"></tbody><tfoot><tr class="total-row"><td colspan="7" style="text-align:right">计划总工时：</td><td id="plan-total" style="text-align:center">0</td><td colspan="2">h</td></tr></tfoot></table></div><div class="btn-row"><button class="btn btn-outline" type="button" onclick="addRow('plan')">+ 添加计划工作</button></div></div>
+
+  <div class="card"><h2 id="block-title">三、障碍与求助</h2><p class="tip">写清楚卡在哪里，以及需要谁做什么。无则留空。</p><div class="table-wrap"><table><thead><tr><th>序号</th><th style="width:22%">障碍描述</th><th style="width:20%">影响的项目/任务</th><th style="width:20%">需要协助的内容</th><th>希望协助人</th><th>期望解决时间</th><th></th></tr></thead><tbody id="block-body"></tbody></table></div><div class="btn-row"><button class="btn btn-outline" type="button" onclick="addRow('block')">+ 添加障碍</button></div></div>
+
+  <div class="card"><h2 id="ai-title">四、AI 使用情况</h2><label style="display:block;margin-bottom:12px">可分享的经验：<textarea id="ai-good" rows="3" placeholder="无则留空" style="width:100%;margin-top:6px;resize:vertical"></textarea></label><label style="display:block">遇到的问题：<textarea id="ai-bad" rows="3" placeholder="无则留空" style="width:100%;margin-top:6px;resize:vertical"></textarea></label></div>
+  <div class="card weekly-only hidden"><h2>六、本周亮点与成果</h2><textarea id="highlight" rows="4" placeholder="例如：完成某固件版本联调，解决某传感器误报问题……" style="width:100%;resize:vertical"></textarea></div>
+  <div class="card"><h2 id="extra-title">五、其他补充</h2><textarea id="extra" rows="3" placeholder="选填" style="width:100%;resize:vertical"></textarea></div>
+
+  <div class="card"><h2>输出</h2><p class="tip">钉钉复制为主要路径；Markdown 下载用于归档。</p><textarea class="preview" id="preview" readonly placeholder="点击“生成预览”后显示报告内容"></textarea><div class="btn-row"><button class="btn btn-primary" type="button" onclick="refreshPreview(true)">生成预览</button><button class="btn btn-success" type="button" onclick="copyDingTalk()">复制到钉钉日志</button><button class="btn btn-outline" type="button" onclick="downloadMd()">下载 Markdown</button><span class="status" id="copy-status"></span></div></div>
+</div>
+<datalist id="product-list"></datalist><datalist id="project-list"></datalist>
+<script>
+const PROJECTS = ["PDS-T90_手持式带电测试仪","PDS-T95_手持式带电测试仪","PDS-T98_手持式带电测试仪","PDS-M100_手持式断路器机械特性测试仪","PDS-M95_手持式隔离开关机械特性测试仪","PDS-R10_简易式红外测试仪","PDS-R20_手持型红外测试仪","PDS-R30_DV型红外测试仪","PDS-R100M_红外重症布控球","PDS-G100A_便携式带电测试仪","PDS-G100B_便携式带电测试仪","PDS-G100C_便携式带电测试仪","PDS-G100D_便携式带电测试仪","PDS-G100M_电力设备局部放电重症监护设备","PDS-G100W_GIS耐压击穿定位测试仪","PDS-G200M_电力设备局部放电重症监护设备（开关柜专用）","PDS-G200C_电缆振荡波耐压测试仪","PDS-G300C_电缆波耐压测试仪","PDS-G100R_脉冲耦合开关柜检测装置","PDS-G1500_电力设备局部放电检测与定位系统","PDS-DT10A_数据转换装置（433MHz LoRa）","PDS-DT10B_数据转换装置（2.4GHz LoRa）","PDS-SCA-U_UHF 特高频信号调理器","PDS-SCA-C_HFCT 高频电流信号调理器","PDS-SCA-A_AA 超声信号调理器","PDS-SCA-AC_声电联合信号调理器","PDS-SCA-UC_电电联合信号调理器","PDS-G600_电缆智慧监测门","PDS-G2000_容性设备局部放电在线监测系统","PDS-G2010_铁心接地电流在线监测系统","PDS-G2020_油色谱在线监测系统","PDS-G2030_变压器套管在线监测系统","PDS-G2040_变压器监测用红外在线监测系统","PDS-G3000_电缆局部放电在线监测系统","PDS-G3010_电缆接地电流在线监测系统","PDS-G3020_电缆光纤测温在线监测系统","PDS-G3030_电缆分布式故障精确定位装置","PDS-G3040_输电线路分布式故障精确定位装置","PDS-G4000_变压器油中溶解气体在线监测装置","PDS-G4010_光声光谱变压器油中溶解气体在线监测装置","PDS-G5000_GIS 局部放电在线监测系统","PDS-G5000-PD_局部放电监测单元","PDS-G5000-CA_接地电流监测单元","PDS-G5000-EA_高效采集监测单元","PDS-G5000-HA_高速采集监测单元","PDS-G5010_SF6 气体状态监测系统","PDS-G5100_GIS 局部放电在线监测系统（纳秒级同步版）","PDS-G5200_GIS 局部放电在线监测系统（最新代）","PDS-G6000_开关柜局部放电在线监测系统","PDS-G7010_发电机/电动机在线监测系统","PDS-G7020_避雷器在线监测","PDS-G7030_SF6 气体泄露报警在线监测系统","PDS-G7040_SF6 微水密度在线监测系统","PDS-R1000_红外在线监测","PDS-R1010_卡片机","PDS-R1020_筒机","PDS-R1030_mini 云台","PDS-R1050_中载云台","PDS-R3000_可见光在线监测","PDS-R3010_可见光云台","PDS-R3020_表计相机","PDS-GR50_GIS 巡检机器人局放模组","PDS-GR5000_GIS 巡检机器人","PDS-GR60_开关柜巡检机器人局放模组","PDS-GR6000_开关柜巡检机器人","PDS-S500-LDCU(H)_壁挂式数据采集主机","PDS-S500-LDCU(S)_太阳能式数据采集主机","PDS-S500-LDCU(A)_机架式智能辅控终端","PDS-S500-MEU(DC)_导轨式汇集节点（直流供电）","PDS-S500-MEU(AC)_导轨式汇集节点（交流供电）","PDS-S500-SE_智能巡检终端","PDS-S500-U_UHF 特高频智能传感器","PDS-S500-C_HFCT 高频电流智能传感器","PDS-S500-T_TEV 智能传感器","PDS-S500-AEG_超声波智能传感器（GIS）","PDS-S500-AET_超声波智能传感器（变压器）","PDS-S500-TUT_三合一智能传感器","PDS-S500-LCG_铁芯接地电流智能传感器","PDS-S500-LCC_接地环流智能传感器","PDS-S500-LCL_泄漏电流智能传感器","PDS-S500-M_断路器机械特性监视仪","PDS-S500-V_振动智能传感器","PDS-S500-VDIS_电压智能传感器","PDS-S500-EDTS_分布式光纤测温仪","PDS-S500-BM_蓄电池组监测单元","PDS-S500-RFID_RFID 测温智能传感器","PDS-S500-SGD_SF6 气体密度传感器","PDS-S500-EXL_伸缩节长度传感器","PDS-S500-DSM_隔离开关触头状态监测装置","PDS-S500-PWT_无源无线温度传感器","PDS-S500-JT_接头温度传感器","PDS-S500-GS_气体传感器","PDS-S500-OCA_油色谱监测装置","PDS-S500-LPE_低压电能监测","PDS-S500-DEF_形变传感器","PDS-S500-ETH_环境温湿度传感器","PDS-S500-EN_噪声传感器","PDS-S500-EW_水浸传感器","PDS-S500-EWL_水位传感器","PDS-S500-SF6_SF6智能传感器","PDS-S500-FC_风机控制器","PDS-S500-SLC_照明控制器","PDS-S500-ACC_空调控制器","PDS-S500-IO_IO 控制器","PDS-S500-SER_电子驱鼠器","PDS-S500-IRT_红外测温智能传感器","PDS-S500-EBL_电动百叶窗","PDS-S500-IAC_工业空调","PDS-S500-FAC_新风制冷一体机","PDS-S500-SA_烟感报警器（无线）","PDS-S500-SAL_烟感报警器（有线）","PDS-S500-IAS_智能门禁系统","PDS-S500-IRD_红外双鉴探测器","PDS-S500-DRS_门状态传感器","PDS-S500-GVC_网络高清球机","PDS-S500-BVC_网络高清枪机","PDS-S500-IR_红外监控摄像机","PDS-S500-VPS_视频拍照智能传感器","PDS-S500-MHC_智能井盖","PDS-CL20_特高频信号发生器","PDS-CL21_特高频信号发生器","PDS-CL22_特高频信号发生器（带液晶屏）","PDS-CL30_暂态地电压局放信号发生器（高电压）","PDS-CL31_暂态地电压局放信号发生器（低电压）","PDS-CL40_高频电流局放信号模拟装置","PDS-CL41_电缆局放信号发生器","PDS-CL50_多功能局放信号发生器","PDS-CL51_多功能局放信号发生器（改进款）","PDS-CL52_多功能局放信号发生器（超声传感器外露款）","PDS-CL60_断路器机械特性模拟装置","PDS-CL100_超声波测试仪器校验平台","PDS-CL110_空声测试仪器校验平台","PDS-CL200_特高频测试仪器校验平台","PDS-CL300_暂态地电压测试仪器校验平台","PDS-CL400_高频电流测试仪器校验平台","PDS-US01_内置式特高频传感器","PDS-US02C_外置式特高频传感器（已停产）","PDS-US02E_外置式特高频传感器（替代 US02C）","PDS-US02F_外置式特高频传感器（防水）","PDS-US03_内置式特高频传感器（直径 130mm）","PDS-US05A_有源特高频局放传感器","PDS-CS01A_高频电流局放传感器（已停产）","PDS-CS01B_高频电流局放传感器","PDS-CS01C_高频电流局放传感器","PDS-CS01D_高频电流局放传感器","PDS-CS02A_外置式高频电流局放传感器","PDS-AS01A_超声波传感器（进口，差分输出）","PDS-AS01B_超声波传感器（国产，单端输出）","PDS-AS02A_空声传感器（差分BNC）","PDS-AS02B_空声传感器（单端BNC）","PDS-AS03_超声波传感器（变压器检测）","PDS-AS04_超声波传感器（GIS检测）","PDS-AS05_延长式超声波传感器","PDS-AS06_聚波式超声波传感器","PDS-AS10_变压器用无线式超声传感器","PDS-AS11_波导杆超声传感器","PDS-AS12_变压器用有线式超声传感器","PDS-AS14_有源超声波局放传感器（GIS）","PDS-AS15_有源超声波局放传感器（变压器）","PDS-AS30_表贴式空声传感器","PDS-AS50_超声波传感器（规模化生产）","PDS-TS01_暂态地电压局放传感器","PDS-RS01_干扰噪声传感器","PDS-HS01_电容型局放传感器","PDS-VS01_振动传感器","PDS-GC01_电缆接地电流传感器","PDS-GC02_变压器接地电流传感器","PDS-LC01_负荷电流传感器","PDS-BP-1250_智能电池组","其他事务","管理事务"];
+const PROJ_ITEMS = ["PDS-Z006_CL51","PDS-Z007_CL30","PDS-Z008_CL21","PDS-Z033_T35","PDS-Z037_PCG03充电器及同步信号发射器","PDS-Z054_UHF/HFCT信号调理器","PDS-Z058_S1010挂机/低功耗/2U机箱","PDS-Z059_SF6密度微水在线监测系统","PDS-Z061_G100M","PDS-Z064_G100W（第一代）","PDS-Z068_Pdiagnostic","PDS-Z074_核心板","PDS-Z075_G5000S","PDS-Z078_RFID读写器","PDS-Z093_AS06_LEMO头/AS10/AS11/AS12声超声波信号传感器","PDS-Z081_G100ABCD/G5000H","PDS-Z106_UHF/HFCT/三合一智能传感器","PDS-Z107_G1500","PDS-Z109_S2000","PDS-Z111_M90","PDS-Z113_移动智能监测APP项目","PDS-Z126_IED","PDS-Z127_S2100（第一代）","PDS-Z129_PD-B14468锂离子电池包","PDS-Z132_ATT","PDS-Z133_M100便携式高压开关机械特性测试仪","PDS-Z136_断路器故障模拟装置","PDS-Z137_S500-LC泄漏电流智能传感器","PDS-Z138_变压器局部放电诊断及定位系统","PDS-Z139_租赁系统","PDS-Z140_变压器超声/GIS超声智能传感器","PDS-Z141_S2100（第二代）","PDS-Z145_信号发生器","PDS-Z147_机械特性试验平台项目","PDS-Z148_磁吸式超声传感器","PDS-Z151_无线超声传感器","PDS-Z152_机器人局放模块","PDS-Z153_G100W（第二代）","PDS-Z159_S500-SE/T95","PDS-Z160_变压器振动智能传感器","PDS-Z161_M95型隔离开关机械特性测试仪","PDS-Z162_V90手持式振动测试仪","PDS-Z163_HFCT校验系统","PDS-Z164_PDS-S500-LDCU智能辅控终端","PDS-Z165_磁吸式超声传感器","PDS-Z166_CL40/CL41高频电流局放信号模拟装置","PDS-Z167_开关柜重症","PDS-Z168_超声绝缘杆","PDS-Z169_S2100断路器机械特性监视仪（第三代）","PDS-Z170_电流监测单元","PDS-Z200_T95","PDS-Z201_HAS02","PDS-Z202_CMS云平台系统","PDS-Z203_手持式局放检测仪及软件（T90）","PDS-Z205_智能传感器APP","PDS-Z206_配网汇集节点","PDS-Z207_多语言工具项目","PDS-Z208_智能传感器自动化校准工具项目","PDS-Z209_智能传感器配置工具项目","PDS-Z210_智能井盖","PDS-Z211_多参量电缆检测仪","PDS-Z212_隔离开关触头状态监测智能传感器","PDS-Z213_物联网传感器","PDS-Z214_环境温湿度传感器","PDS-Z215_人脸识别预研","PDS-Z216_带电检测数据安全接入装置","PDS-Z217_G5000 GIS局部放电在线监测系统 （QT版本）","PDS-Z218_机械特性故障诊断开发","PDS-Z219_开关柜在线","PDS-Z220_PDStars云平台","PDS-Z221_测试工装制作","PDS-Z222_HFCT开模-BH120_90_21P","PDS-Z223_变压器在线监测产品","PDS-Z224_水位智能传感器","PDS-Z225_噪声智能传感器","PDS-Z226_SF6智能传感器","PDS-Z227_泄漏电流传感器","PDS-Z228_高频电流多频版智能传感器","PDS-Z229_384红外摄像头组件","PDS-Z230_水浸智能传感器","PDS-Z231_HFCT开模-BH85.7_55.5_20P","PDS-Z232_HFCT开模-BH139_112_25P","PDS-Z233_HFCT开模-BH160_133_25P","PDS-Z234_电力物联网边缘计算平台","PDS-Z235_HFCT开模-CS50R","PDS-Z236_HFCT开模-CS100R","PDS-Z237_PDSEdge边缘计算平台","PDS-Z238_高频电流传感器测试工装","PDS-Z239_租户管理平台","PDS-Z240_高德640红外模组","PDS-Z241_GIL超声在线监测传感器","PDS-Z242_电缆接地箱智能感知门","PDS-Z243_SF6气体密度传感器","PDS-Z244_SF6压力智能传感器","PDS-Z245_声像仪","PDS-Z246_PeakHoldDemo","PDS-Z247_铁芯接地电流智能传感器","PDS-Z248_协议转换装置","PDS-Z249_5G边缘数据采集装置设计","PDS-Z250_智能传感器推广箱","PDS-Z251_辅助设备监控系统","PDS-Z252_南瑞贴牌空间特高频传感器项目","PDS-Z253_超声噪声对比","PDS-Z254_数字化班组项目","PDS-Z255_智能运维APP","PDS-Z256_高频电流智能传感器前置放大器","PDS-Z257_高频电流智能传感器前置滤波器","PDS-Z258_高频电流传感器","PDS-Z259_耐压击穿系统","PDS-Z260_接地电流在线监测系统","PDS-Z261_红外AI高级应用开发","PDS-Z262_铁芯接地电流在线监测","PDS-Z263_振动传感器在线监测","PDS-Z264_变压器/铁芯接地电流/振动传感器在线监测系统","PDS-Z265_S500X-U特高频智能传感器","PDS-Z266_电缆在线监测系统","PDS-Z267_薄膜电极传感器","PDS-Z268_红外在线监测","PDS-Z269_脉冲耦合开关柜检测装置","PDS-Z270_变压器超声传感器","PDS-Z271_插卡式高速采集装置","PDS-Z272_集成式高速采集装置","PDS-Z273_纳秒级同步G5000系统型号变更为G5100","PDS-Z274_手持数据转换装置（使用新核心板）","PDS-Z275_数据转换装置（使用新核心板）","PDS-Z276_辅控（使用新核心板）","PDS-Z277_汇集节点（使用新核心板）","PDS-Z278_电缆门（使用新核心板）","PDS-Z279_PDS-S500-LC_照明控制器","PDS-Z280_智能驱鼠器","PDS-Z281_超声波信号调理器","PDS-Z282_PDS-T98_手持式带电测试仪","PDS-Z283_G5200","其他事务","管理事务"];
+const MEMBERS = ['鲍贺川','黄若','万恒','吴义胜','杨立兴','叶磊','周琦松','衷宇晖'];
+const CAT_TAGS = {'A':['选型','原理图','PCB','嵌入式开发','软件开发','算法','结构设计','ID设计'],'B':['评审','投板','调试','测试','文档','集成联调','手板/打样','装配验证'],'C':['转产','样机','送检','供应商跟进','模具跟进'],'D':['现场服务','客户支持','技术支持','故障排查'],'E':['例行运维','问题修复','硬件库维护'],'F':['工作报告','绩效沟通','其他非研发']};
+const CAT_NAMES = { A:'A 核心研发', B:'B 支撑性工作', C:'C 产品/项目协调', D:'D 客户服务', E:'E 常规运维', F:'F 日常管理' };
+const CAT_OPTIONS = ['A','B','C','D','E','F'];
+let mode = 'daily';
+function fillDatalist(id, items) { document.getElementById(id).innerHTML = items.map(v => '<option value="' + escapeHtml(v) + '"></option>').join(''); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtNum(n) { return n % 1 === 0 ? String(n) : n.toFixed(1); }
+function formatDateInput(d) { return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function cnDate(s) { if (!s) return ''; const [y,m,d] = s.split('-'); return y + '年' + Number(m) + '月' + Number(d) + '日'; }
+function getISOWeek(date) { const d = new Date(date); d.setHours(0,0,0,0); d.setDate(d.getDate() + 3 - (d.getDay()+6)%7); const w1 = new Date(d.getFullYear(),0,4); return 1 + Math.round(((d-w1)/86400000 - 3 + (w1.getDay()+6)%7)/7); }
+function getWeekYear(date) { const d = new Date(date); d.setDate(d.getDate() + 3 - (d.getDay()+6)%7); return d.getFullYear(); }
+function getMondayOfWeek(year, week) { const jan4 = new Date(year,0,4); const start = new Date(jan4); start.setDate(jan4.getDate() - (jan4.getDay()+6)%7); const monday = new Date(start); monday.setDate(start.getDate() + (week-1)*7); return monday; }
+function init() { fillDatalist('member-list', MEMBERS); fillDatalist('product-list', PROJECTS); fillDatalist('project-list', PROJ_ITEMS); const today = new Date(); document.getElementById('m-date').value = formatDateInput(today); document.getElementById('m-week').value = getISOWeek(today); syncWeekRange(); addRow('done'); addRow('plan'); updateTotals(); updateHeadings(); }
+function setMode(next) { mode = next; document.getElementById('daily-tab').classList.toggle('active', mode === 'daily'); document.getElementById('weekly-tab').classList.toggle('active', mode === 'weekly'); document.querySelectorAll('.daily-only').forEach(el => el.classList.toggle('hidden', mode !== 'daily')); document.querySelectorAll('.weekly-only').forEach(el => el.classList.toggle('hidden', mode !== 'weekly')); updateHeadings(); updateTotals(); refreshPreview(false); }
+function updateHeadings() { document.getElementById('done-title').textContent = mode === 'daily' ? '一、今日完成工作' : '一、本周完成工作'; document.getElementById('plan-title').textContent = mode === 'daily' ? '二、明日工作计划' : '三、下周工作计划'; document.getElementById('block-title').textContent = mode === 'daily' ? '三、障碍与求助' : '四、障碍与求助'; document.getElementById('ai-title').textContent = mode === 'daily' ? '四、AI 使用情况' : '五、AI 使用情况'; document.getElementById('extra-title').textContent = mode === 'daily' ? '五、其他补充' : '七、其他补充'; }
+function syncWeekRange() { const week = parseInt(document.getElementById('m-week').value, 10) || 1; const year = getWeekYear(new Date()); document.getElementById('week-badge').textContent = '第 ' + week + ' 周'; const monday = getMondayOfWeek(year, week); const friday = new Date(monday); friday.setDate(monday.getDate() + 4); document.getElementById('m-week-start').value = formatDateInput(monday); document.getElementById('m-week-end').value = formatDateInput(friday); }
+document.getElementById('m-week').addEventListener('input', syncWeekRange);
+function makeCellInput(placeholder) { const ta = document.createElement('textarea'); ta.placeholder = placeholder || ''; ta.addEventListener('input', () => refreshPreview(false)); return ta; }
+function makeTextInput(listId, placeholder) { const input = document.createElement('input'); input.type = 'text'; input.setAttribute('list', listId); input.placeholder = placeholder || ''; input.autocomplete = 'off'; input.addEventListener('input', () => refreshPreview(false)); return input; }
+function makeHourInput() { const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.step = '0.5'; input.value = '0'; input.className = 'hour-input'; input.addEventListener('input', updateTotals); return input; }
+function makeSelect(options) { const sel = document.createElement('select'); options.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; sel.appendChild(op); }); sel.addEventListener('change', () => { updateTotals(); refreshPreview(false); }); return sel; }
+function makeCatSelect(tagTd) { const sel = makeSelect(CAT_OPTIONS); sel.addEventListener('change', () => refreshTagSelect(tagTd, sel.value)); return sel; }
+function refreshTagSelect(tagTd, cat) { tagTd.innerHTML = ''; tagTd.appendChild(makeSelect(CAT_TAGS[cat] || [])); }
+function deleteButton(row) { const btn = document.createElement('button'); btn.className = 'btn btn-danger'; btn.type = 'button'; btn.textContent = '删除'; btn.onclick = () => { row.remove(); renumber(); updateTotals(); refreshPreview(false); }; return btn; }
+function addRow(type) { const tbody = document.getElementById(type + '-body'); const tr = document.createElement('tr'); const tdNum = document.createElement('td'); tdNum.className = 'num'; tr.appendChild(tdNum); if (type === 'done' || type === 'plan') { const tagTd = document.createElement('td'); const catTd = document.createElement('td'); catTd.appendChild(makeCatSelect(tagTd)); refreshTagSelect(tagTd, 'A'); const cells = [makeTextInput('product-list', '搜索产品'), makeTextInput('project-list', '搜索项目'), makeCellInput(type === 'done' ? '具体事项' : '计划事项'), catTd, tagTd, makeSelect(['✅','❌']), makeHourInput(), makeCellInput(type === 'done' ? '产出/成果' : '预期产出')]; cells.forEach(node => { const td = node.tagName === 'TD' ? node : document.createElement('td'); if (node.tagName !== 'TD') td.appendChild(node); tr.appendChild(td); }); } else { [makeCellInput('障碍描述'), makeCellInput('影响的项目/任务'), makeCellInput('需要协助的内容'), makeCellInput('希望协助人'), makeCellInput('期望解决时间')].forEach(node => { const td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); }); } const action = document.createElement('td'); action.className = 'action-cell'; action.appendChild(deleteButton(tr)); tr.appendChild(action); tbody.appendChild(tr); renumber(); updateTotals(); }
+function renumber() { ['done','plan','block'].forEach(type => document.querySelectorAll('#' + type + '-body tr').forEach((tr,i) => tr.cells[0].textContent = i + 1)); }
+function cellVal(td) { if (!td) return ''; const el = td.querySelector('textarea,input,select'); return el ? String(el.value || '').trim() : td.textContent.trim(); }
+function collectRows(type) { return Array.from(document.querySelectorAll('#' + type + '-body tr')).map((tr, i) => { if (type === 'block') return [i+1, cellVal(tr.cells[1]), cellVal(tr.cells[2]), cellVal(tr.cells[3]), cellVal(tr.cells[4]), cellVal(tr.cells[5])]; const cat = cellVal(tr.cells[4]); return [i+1, cellVal(tr.cells[1]), cellVal(tr.cells[2]), cellVal(tr.cells[3]), CAT_NAMES[cat] || cat, cellVal(tr.cells[5]), cellVal(tr.cells[6]), cellVal(tr.cells[7]), cellVal(tr.cells[8])]; }); }
+function updateTotals() { let done = 0, plan = 0; const catHours = { A:0, B:0, C:0, D:0, E:0, F:0 }; document.querySelectorAll('#done-body tr').forEach(tr => { const h = parseFloat(cellVal(tr.cells[7])) || 0; const cat = cellVal(tr.cells[4]) || 'A'; done += h; if (catHours[cat] !== undefined) catHours[cat] += h; }); document.querySelectorAll('#plan-body tr').forEach(tr => { plan += parseFloat(cellVal(tr.cells[7])) || 0; }); document.getElementById('done-total').textContent = fmtNum(done); document.getElementById('plan-total').textContent = fmtNum(plan); updateStatGrid(catHours, done); refreshPreview(false); }
+function updateStatGrid(catHours, total) { document.getElementById('stat-total-val').textContent = fmtNum(total); document.getElementById('stat-grid').innerHTML = CAT_OPTIONS.map(cat => { const h = catHours[cat] || 0; const pct = total > 0 ? Math.round(h / total * 100) : 0; return '<div class="stat-card"><div class="cat-label">' + CAT_NAMES[cat] + '</div><div><span class="cat-hour">' + fmtNum(h) + '</span><span style="font-size:12px;color:#888"> h</span><span class="cat-pct">' + pct + '%</span></div><div class="cat-bar"><div class="cat-bar-fill" style="width:' + pct + '%"></div></div></div>'; }).join(''); }
+function clearErrors() { document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error')); ['meta-error','done-error','plan-error'].forEach(id => { const el = document.getElementById(id); el.classList.remove('show'); el.textContent = ''; }); document.getElementById('m-name').classList.remove('field-error'); }
+function mark(el) { if (el) el.classList.add('field-error'); }
+function validateRows(type, requiredLabel) { let ok = true; const rows = document.querySelectorAll('#' + type + '-body tr'); const banner = document.getElementById(type + '-error'); if (type === 'done' && rows.length === 0) { banner.textContent = requiredLabel + '至少需要填写一行。'; banner.classList.add('show'); return false; } rows.forEach(tr => { [1,2,3,8].forEach(i => { if (!cellVal(tr.cells[i])) { mark(tr.cells[i]); ok = false; } }); const h = parseFloat(cellVal(tr.cells[7])); if (!h || h <= 0) { mark(tr.cells[7]); ok = false; } }); if (!ok) { banner.textContent = requiredLabel + '存在未填写字段或工时为 0 的记录，已红色标注。'; banner.classList.add('show'); } return ok; }
+function validateAll() { clearErrors(); let ok = true; const metaMsgs = []; const name = document.getElementById('m-name'); if (!name.value.trim()) { metaMsgs.push('姓名'); mark(name); ok = false; } if (mode === 'daily' && !document.getElementById('m-date').value) { metaMsgs.push('日期'); ok = false; } if (mode === 'weekly' && !document.getElementById('m-week').value) { metaMsgs.push('周次'); ok = false; } if (metaMsgs.length) { const b = document.getElementById('meta-error'); b.textContent = '请填写：' + metaMsgs.join('、') + '。'; b.classList.add('show'); } ok = validateRows('done', mode === 'daily' ? '今日完成工作' : '本周完成工作') && ok; if (document.querySelectorAll('#plan-body tr').length > 0) ok = validateRows('plan', mode === 'daily' ? '明日工作计划' : '下周工作计划') && ok; const first = document.querySelector('.field-error,.error-banner.show'); if (first) first.scrollIntoView({behavior:'smooth', block:'center'}); return ok; }
+function markdownTable(headers, rows) { const clean = v => String(v ?? '').replace(/\r?\n/g, '<br>').replace(/\|/g, '\\|'); return ['| ' + headers.join(' | ') + ' |', '| ' + headers.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.map(clean).join(' | ') + ' |')].join('\n'); }
+function statRows() { const total = parseFloat(document.getElementById('done-total').textContent) || 0; const catHours = { A:0, B:0, C:0, D:0, E:0, F:0 }; document.querySelectorAll('#done-body tr').forEach(tr => { const h = parseFloat(cellVal(tr.cells[7])) || 0; const cat = cellVal(tr.cells[4]) || 'A'; if (catHours[cat] !== undefined) catHours[cat] += h; }); return CAT_OPTIONS.map(cat => { const h = catHours[cat] || 0; const pct = total > 0 ? (h / total * 100).toFixed(1) : '0.0'; const bar = total > 0 ? Math.round(h / total * 10) : 0; return [CAT_NAMES[cat], fmtNum(h) + ' h', pct + '%', '█'.repeat(bar) + '░'.repeat(10 - bar)]; }); }
+function generateMarkdown() {
+  const name = document.getElementById('m-name').value.trim() || '未填写';
+  const doneRows = collectRows('done');
+  const planRows = collectRows('plan');
+  const blockRows = collectRows('block');
+  const aiGood = document.getElementById('ai-good').value.trim() || '无';
+  const aiBad = document.getElementById('ai-bad').value.trim() || '无';
+  const extra = document.getElementById('extra').value.trim() || '无';
+  const headersDone = ['序号','产品名称','项目名称','具体事项','任务类别','任务标签','AI辅助','耗时（h）','产出/成果'];
+  const headersPlan = ['序号','产品名称','项目名称','计划事项','任务类别','任务标签','AI辅助','预计耗时（h）','预期产出'];
+  const headersBlock = ['序号','障碍描述','影响的项目/任务','需要协助的内容','希望协助人','期望解决时间'];
+  if (mode === 'daily') {
+    const date = cnDate(document.getElementById('m-date').value);
+    return [
+      '# ' + date + '嵌入式组' + name + '的日报',
+      '',
+      '> **提交规则**：每日下班前在钉钉日志提交。',
+      '',
+      '**姓名**：' + name + '　　**日期**：' + date,
+      '',
+      '## 一、今日完成工作',
+      '',
+      '> **任务类别**：A 核心研发 · B 支撑性工作 · C 产品/项目协调 · D 客户服务 · E 常规运维 · F 日常管理',
+      '',
+      markdownTable(headersDone, doneRows),
+      '',
+      '**今日总工时**：' + document.getElementById('done-total').textContent + ' h',
+      '',
+      '## 二、明日工作计划',
+      '',
+      markdownTable(headersPlan, planRows),
+      '',
+      '**计划总工时**：' + document.getElementById('plan-total').textContent + ' h',
+      '',
+      '## 三、障碍与求助',
+      '',
+      markdownTable(headersBlock, blockRows.length ? blockRows : [[1,'','','','','']]),
+      '',
+      '## 四、AI 使用情况',
+      '',
+      '### 4.1 可分享的经验',
+      '',
+      aiGood,
+      '',
+      '### 4.2 遇到的问题',
+      '',
+      aiBad,
+      '',
+      '## 五、其他补充',
+      '',
+      extra,
+      ''
+    ].join('\n');
+  }
+  const week = parseInt(document.getElementById('m-week').value, 10) || 1;
+  const year = getWeekYear(new Date());
+  const range = cnDate(document.getElementById('m-week-start').value) + ' — ' + cnDate(document.getElementById('m-week-end').value);
+  const highlight = document.getElementById('highlight').value.trim() || '无';
+  return [
+    '# ' + year + '年第' + week + '周 嵌入式组' + name + '的周报',
+    '',
+    '> **提交规则**：每周五下班前在钉钉日志提交。',
+    '',
+    '**姓名**：' + name + '　　**周次**：' + year + '年 第 ' + week + ' 周　　**周期**：' + range,
+    '',
+    '## 一、本周完成工作',
+    '',
+    '> **任务类别**：A 核心研发 · B 支撑性工作 · C 产品/项目协调 · D 客户服务 · E 常规运维 · F 日常管理',
+    '',
+    markdownTable(headersDone, doneRows),
+    '',
+    '**本周总工时**：' + document.getElementById('done-total').textContent + ' h',
+    '',
+    '## 二、本周工时统计',
+    '',
+    markdownTable(['任务类别','工时','占比','分布'], statRows()),
+    '',
+    '## 三、下周工作计划',
+    '',
+    markdownTable(headersPlan, planRows),
+    '',
+    '**计划总工时**：' + document.getElementById('plan-total').textContent + ' h',
+    '',
+    '## 四、障碍与求助',
+    '',
+    markdownTable(headersBlock, blockRows.length ? blockRows : [[1,'','','','','']]),
+    '',
+    '## 五、AI 使用情况',
+    '',
+    '### 5.1 可分享的经验',
+    '',
+    aiGood,
+    '',
+    '### 5.2 遇到的问题',
+    '',
+    aiBad,
+    '',
+    '## 六、本周亮点与成果',
+    '',
+    highlight,
+    '',
+    '## 七、其他补充',
+    '',
+    extra,
+    ''
+  ].join('\n');
+}
+function plainWorkRows(rows, outputLabel) { if (!rows.length) return '无'; return rows.map(r => r[0] + '. [' + r[1] + ' / ' + r[2] + '] ' + r[3] + '\n   类别/标签：' + r[4] + ' / ' + r[5] + '；AI辅助：' + r[6] + '；工时：' + r[7] + ' h\n   ' + outputLabel + '：' + r[8]).join('\n'); }
+function plainBlockRows(rows) { if (!rows.length) return '无'; return rows.map(r => r[0] + '. ' + (r[1] || '未填写') + '\n   影响：' + (r[2] || '无') + '；需要协助：' + (r[3] || '无') + '；协助人：' + (r[4] || '未指定') + '；期望时间：' + (r[5] || '未填写')).join('\n'); }
+function plainStatRows() { return statRows().map(r => r[0] + '：' + r[1] + '，占比 ' + r[2] + '，' + r[3]).join('\n'); }
+function generateDingTalkText() { const name = document.getElementById('m-name').value.trim() || '未填写'; const doneRows = collectRows('done'); const planRows = collectRows('plan'); const blockRows = collectRows('block').filter(r => r.slice(1).some(Boolean)); const aiGood = document.getElementById('ai-good').value.trim() || '无'; const aiBad = document.getElementById('ai-bad').value.trim() || '无'; const extra = document.getElementById('extra').value.trim() || '无'; if (mode === 'daily') { const date = cnDate(document.getElementById('m-date').value); return date + '嵌入式组' + name + '的日报\n\n姓名：' + name + '\n日期：' + date + '\n\n一、今日完成工作\n' + plainWorkRows(doneRows, '产出/成果') + '\n今日总工时：' + document.getElementById('done-total').textContent + ' h\n\n二、明日工作计划\n' + plainWorkRows(planRows, '预期产出') + '\n计划总工时：' + document.getElementById('plan-total').textContent + ' h\n\n三、障碍与求助\n' + plainBlockRows(blockRows) + '\n\n四、AI 使用情况\n可分享的经验：' + aiGood + '\n遇到的问题：' + aiBad + '\n\n五、其他补充\n' + extra; } const week = parseInt(document.getElementById('m-week').value, 10) || 1; const year = getWeekYear(new Date()); const range = cnDate(document.getElementById('m-week-start').value) + ' — ' + cnDate(document.getElementById('m-week-end').value); const highlight = document.getElementById('highlight').value.trim() || '无'; return year + '年第' + week + '周 嵌入式组' + name + '的周报\n\n姓名：' + name + '\n周次：' + year + '年 第 ' + week + ' 周\n周期：' + range + '\n\n一、本周完成工作\n' + plainWorkRows(doneRows, '产出/成果') + '\n本周总工时：' + document.getElementById('done-total').textContent + ' h\n\n二、本周工时统计\n' + plainStatRows() + '\n\n三、下周工作计划\n' + plainWorkRows(planRows, '预期产出') + '\n计划总工时：' + document.getElementById('plan-total').textContent + ' h\n\n四、障碍与求助\n' + plainBlockRows(blockRows) + '\n\n五、AI 使用情况\n可分享的经验：' + aiGood + '\n遇到的问题：' + aiBad + '\n\n六、本周亮点与成果\n' + highlight + '\n\n七、其他补充\n' + extra; }
+function refreshPreview(force) { if (!force && !document.getElementById('preview').value) return; document.getElementById('preview').value = generateDingTalkText(); }
+async function copyDingTalk() { if (!validateAll()) return; const text = generateDingTalkText(); document.getElementById('preview').value = text; try { await navigator.clipboard.writeText(text); document.getElementById('copy-status').textContent = '已复制到剪贴板'; } catch (e) { const p = document.getElementById('preview'); p.focus(); p.select(); document.execCommand('copy'); document.getElementById('copy-status').textContent = '已尝试复制，如失败请手动复制预览内容'; } }
+function downloadMd() { if (!validateAll()) return; const md = generateMarkdown(); const name = document.getElementById('m-name').value.trim() || '未填写'; let filename; if (mode === 'daily') filename = document.getElementById('m-date').value.replace(/-/g,'') + '_嵌入式组-' + name + '_日报.md'; else filename = getWeekYear(new Date()) + 'W' + pad2(document.getElementById('m-week').value || 1) + '_嵌入式组-' + name + '_周报.md'; const blob = new Blob([md], {type:'text/markdown;charset=utf-8'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href); }
+init();
+</script>
+</body>
+</html>
