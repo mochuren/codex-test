@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>研发小组 · 月度目标跟踪工具 v0.1</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #20242a;
+  --muted: #69707a;
+  --line: #d9dee7;
+  --primary: #176b87;
+  --primary-soft: #e7f4f7;
+  --green: #1d7a46;
+  --yellow: #a26600;
+  --red: #b42318;
+  --blue: #2563a8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  line-height: 1.45;
+}
+header {
+  background: #12343f;
+  color: #fff;
+  padding: 18px 24px;
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 0;
+}
+.subtitle {
+  margin-top: 6px;
+  color: #c9d8dd;
+  font-size: 13px;
+}
+.shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+button, .file-label {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  white-space: nowrap;
+}
+button:hover, .file-label:hover { border-color: var(--primary); color: var(--primary); }
+button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+button.danger { color: var(--red); border-color: #f2b8b5; }
+button.tab.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.panel {
+  display: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.panel.active { display: block; }
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+h2 { margin: 0; font-size: 20px; }
+h3 { margin: 18px 0 10px; font-size: 16px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fbfcfd;
+}
+.stat strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 4px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+input, select, textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+textarea { min-height: 72px; resize: vertical; }
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.status {
+  min-height: 20px;
+  color: var(--primary);
+  font-size: 13px;
+}
+.error {
+  color: var(--red);
+  font-size: 13px;
+}
+.field-error { border-color: var(--red) !important; background: #fff7f7; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 13px;
+}
+th, td {
+  border: 1px solid var(--line);
+  padding: 8px;
+  vertical-align: top;
+}
+th {
+  background: #f0f3f7;
+  text-align: left;
+  color: #303640;
+}
+.list-table button { padding: 5px 8px; font-size: 12px; }
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: #edf1f6;
+}
+.green { color: var(--green); background: #e8f5ed; }
+.yellow { color: var(--yellow); background: #fff4df; }
+.red { color: var(--red); background: #fdeceb; }
+.blue { color: var(--blue); background: #eaf2fb; }
+.progress {
+  height: 8px;
+  background: #e7ebf1;
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 110px;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.hidden { display: none !important; }
+.summary-box {
+  width: 100%;
+  min-height: 360px;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+}
+@media (max-width: 900px) {
+  .two-col { grid-template-columns: 1fr; }
+  .shell { padding: 12px; }
+  table { display: block; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>研发小组 · 月度目标跟踪工具</h1>
+  <div class="subtitle">月度目标、任务、插单、日报、周报和月度总结的轻量闭环台账</div>
+</header>
+
+<main class="shell">
+  <div class="toolbar">
+    <button class="primary" type="button" onclick="saveLocal()" title="保存当前数据到浏览器本地">保存</button>
+    <button type="button" onclick="loadLocal()" title="加载浏览器本地保存的数据">加载</button>
+    <button type="button" onclick="exportJson()" title="导出团队或个人更新 JSON">导出 JSON</button>
+    <label class="file-label" for="json-file" title="导入组员或组长导出的 JSON">导入 JSON</label>
+    <input id="json-file" class="hidden" type="file" accept="application/json,.json" onchange="importJson(event)">
+    <button class="danger" type="button" onclick="clearAll()" title="清空当前页面数据">清空</button>
+    <span id="global-status" class="status"></span>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" type="button" onclick="showTab('dashboard')">看板</button>
+    <button class="tab" type="button" onclick="showTab('cycle')">月度周期</button>
+    <button class="tab" type="button" onclick="showTab('objective')">目标/KR</button>
+    <button class="tab" type="button" onclick="showTab('task')">任务池</button>
+    <button class="tab" type="button" onclick="showTab('insert')">插单</button>
+    <button class="tab" type="button" onclick="showTab('daily')">日报</button>
+    <button class="tab" type="button" onclick="showTab('weekly')">周报</button>
+    <button class="tab" type="button" onclick="showTab('summary')">月度总结</button>
+  </nav>
+
+  <section id="tab-dashboard" class="panel active">
+    <div class="section-title"><h2>首页看板</h2><span class="hint" id="cycle-name">未创建月度周期</span></div>
+    <div class="stats" id="dashboard-stats"></div>
+    <h3>目标进展</h3>
+    <div id="dashboard-objectives"></div>
+    <h3>当前阻塞</h3>
+    <div id="dashboard-blockers"></div>
+  </section>
+
+  <section id="tab-cycle" class="panel">
+    <div class="section-title"><h2>月度周期</h2><span class="hint">组长维护团队主账本</span></div>
+    <div class="grid">
+      <div><label>周期名称 *</label><input id="cycle-name-input" placeholder="2026年6月研发目标"></div>
+      <div><label>开始日期 *</label><input id="cycle-start" type="date"></div>
+      <div><label>结束日期 *</label><input id="cycle-end" type="date"></div>
+      <div><label>负责人 *</label><input id="cycle-owner" placeholder="组长姓名"></div>
+      <div><label>计划总产能 h</label><input id="cycle-capacity" type="number" min="0" step="0.5" value="0"></div>
+      <div><label>缓冲比例 %</label><input id="cycle-buffer" type="number" min="0" max="100" step="1" value="20"></div>
+      <div><label>状态</label><select id="cycle-status"><option>草稿</option><option>已确认</option><option>执行中</option><option>已关闭</option></select></div>
+    </div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="saveCycle()">保存月度周期</button>
+      <span id="cycle-error" class="error"></span>
+    </div>
+  </section>
+
+  <section id="tab-objective" class="panel">
+    <div class="section-title"><h2>目标与 KR</h2><span class="hint">目标必须有完成定义和至少一个 KR</span></div>
+    <h3>新增 / 编辑目标</h3>
+    <input id="objective-edit-id" type="hidden">
+    <div class="grid">
+      <div><label>目标名称 *</label><input id="objective-title" placeholder="完成 V1.3 联调并具备发布条件"></div>
+      <div><label>目标类型</label><select id="objective-type"><option>交付型</option><option>质量型</option><option>风险型</option><option>管理型</option><option>支撑型</option></select></div>
+      <div><label>负责人 *</label><input id="objective-owner"></div>
+      <div><label>协同人</label><input id="objective-collab" placeholder="多人用逗号分隔"></div>
+      <div><label>权重</label><input id="objective-weight" type="number" min="0" step="1" value="0"></div>
+      <div><label>进度 %</label><input id="objective-progress" type="number" min="0" max="100" step="1" value="0"></div>
+      <div><label>状态</label><select id="objective-status"><option>绿</option><option>黄</option><option>红</option><option>已完成</option><option>已取消</option></select></div>
+      <div><label>月底结论</label><select id="objective-conclusion"><option></option><option>完成</option><option>部分完成</option><option>未完成</option><option>取消</option></select></div>
+    </div>
+    <div class="grid">
+      <div><label>背景价值</label><textarea id="objective-background"></textarea></div>
+      <div><label>完成定义 *</label><textarea id="objective-definition"></textarea></div>
+      <div><label>月底结论说明</label><textarea id="objective-summary"></textarea></div>
+    </div>
+    <h3>首个 KR / 新增 KR</h3>
+    <div class="grid">
+      <div><label>KR 标题 *</label><input id="kr-title" placeholder="完成主流程联调"></div>
+      <div><label>验收标准 *</label><input id="kr-criteria" placeholder="联调记录完整，P1 为 0"></div>
+      <div><label>KR 负责人</label><input id="kr-owner"></div>
+      <div><label>KR 权重</label><input id="kr-weight" type="number" min="0" step="1" value="0"></div>
+      <div><label>KR 进度 %</label><input id="kr-progress" type="number" min="0" max="100" step="1" value="0"></div>
+      <div><label>KR 状态</label><select id="kr-status"><option>未开始</option><option>进行中</option><option>阻塞</option><option>完成</option><option>取消</option></select></div>
+    </div>
+    <div><label>证据摘要</label><input id="kr-evidence" placeholder="报告、链接或测试记录"></div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="saveObjective()">保存目标</button>
+      <button type="button" onclick="addKrToSelected()">给选中目标新增 KR</button>
+      <button type="button" onclick="resetObjectiveForm()">重置</button>
+      <span id="objective-error" class="error"></span>
+    </div>
+    <h3>目标列表</h3>
+    <div id="objective-list"></div>
+  </section>
+
+  <section id="tab-task" class="panel">
+    <div class="section-title"><h2>任务池</h2><span class="hint">目标任务必须关联目标，插单任务必须关联插单</span></div>
+    <div class="grid">
+      <div><label>任务名称 *</label><input id="task-name"></div>
+      <div><label>任务类型 *</label><select id="task-type" onchange="syncTaskRules()"><option>目标任务</option><option>插单任务</option><option>日常维护</option></select></div>
+      <div><label>关联目标</label><select id="task-objective"></select></div>
+      <div><label>关联 KR</label><select id="task-kr"></select></div>
+      <div><label>关联插单</label><select id="task-insert"></select></div>
+      <div><label>负责人 *</label><input id="task-owner"></div>
+      <div><label>计划开始</label><input id="task-start" type="date"></div>
+      <div><label>计划完成 *</label><input id="task-due" type="date"></div>
+      <div><label>预估工时 *</label><input id="task-est" type="number" min="0" step="0.5"></div>
+      <div><label>实际工时</label><input id="task-actual" type="number" min="0" step="0.5" value="0"></div>
+      <div><label>优先级</label><select id="task-priority"><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+      <div><label>状态</label><select id="task-status"><option>未开始</option><option>进行中</option><option>阻塞</option><option>完成</option><option>延期</option><option>取消</option></select></div>
+      <div><label>进度 %</label><input id="task-progress" type="number" min="0" max="100" step="1" value="0"></div>
+    </div>
+    <div class="grid">
+      <div><label>完成证据</label><input id="task-evidence"></div>
+      <div><label>偏差原因</label><input id="task-deviation"></div>
+    </div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="saveTask()">保存任务</button>
+      <span id="task-error" class="error"></span>
+    </div>
+    <h3>筛选</h3>
+    <div class="grid">
+      <div><label>目标</label><select id="filter-objective" onchange="renderTasks()"></select></div>
+      <div><label>负责人</label><input id="filter-owner" oninput="renderTasks()"></div>
+      <div><label>状态</label><select id="filter-status" onchange="renderTasks()"><option value="">全部</option><option>未开始</option><option>进行中</option><option>阻塞</option><option>完成</option><option>延期</option><option>取消</option></select></div>
+      <div><label>优先级</label><select id="filter-priority" onchange="renderTasks()"><option value="">全部</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+      <div><label>任务类型</label><select id="filter-type" onchange="renderTasks()"><option value="">全部</option><option>目标任务</option><option>插单任务</option><option>日常维护</option></select></div>
+    </div>
+    <div id="task-list"></div>
+  </section>
+
+  <section id="tab-insert" class="panel">
+    <div class="section-title"><h2>插单管理</h2><span class="hint">超过 8h 写影响，超过 16h 明确替换或延期任务</span></div>
+    <div class="grid">
+      <div><label>插单名称 *</label><input id="insert-title"></div>
+      <div><label>插单日期</label><input id="insert-date" type="date"></div>
+      <div><label>来源</label><select id="insert-source"><option>领导</option><option>其他部门</option><option>客户</option><option>现场</option><option>内部发现</option><option>其他</option></select></div>
+      <div><label>类型</label><select id="insert-type"><option>紧急故障</option><option>上级要求</option><option>跨部门支持</option><option>需求变更</option><option>内部风险</option><option>其他</option></select></div>
+      <div><label>优先级</label><select id="insert-priority"><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+      <div><label>关联目标</label><select id="insert-objective"></select></div>
+      <div><label>负责人 *</label><input id="insert-owner"></div>
+      <div><label>预计工时 *</label><input id="insert-est" type="number" min="0" step="0.5"></div>
+      <div><label>实际工时</label><input id="insert-actual" type="number" min="0" step="0.5" value="0"></div>
+      <div><label>处理策略</label><select id="insert-strategy"><option>接收</option><option>延后</option><option>拒绝</option><option>替换原计划</option></select></div>
+      <div><label>被替换或延期任务</label><select id="insert-replaced"></select></div>
+      <div><label>决策人</label><input id="insert-decision"></div>
+      <div><label>状态</label><select id="insert-status"><option>待评审</option><option>已接收</option><option>执行中</option><option>完成</option><option>延后</option><option>拒绝</option><option>取消</option></select></div>
+    </div>
+    <div><label>影响说明</label><textarea id="insert-impact"></textarea></div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="saveInsert()">保存插单</button>
+      <span id="insert-error" class="error"></span>
+    </div>
+    <div id="insert-list"></div>
+  </section>
+
+  <section id="tab-daily" class="panel">
+    <div class="section-title"><h2>日报</h2><span class="hint">每条工作必须归属到目标任务、插单任务或日常维护</span></div>
+    <div class="grid">
+      <div><label>日期 *</label><input id="daily-date" type="date"></div>
+      <div><label>填写人 *</label><input id="daily-user"></div>
+      <div><label>工作归属 *</label><select id="daily-category" onchange="syncDailyRules()"><option>目标任务</option><option>插单任务</option><option>日常维护</option></select></div>
+      <div><label>关联目标</label><select id="daily-objective"></select></div>
+      <div><label>关联 KR</label><select id="daily-kr"></select></div>
+      <div><label>关联任务</label><select id="daily-task"></select></div>
+      <div><label>关联插单</label><select id="daily-insert"></select></div>
+      <div><label>实际工时</label><input id="daily-hours" type="number" min="0" step="0.5"></div>
+    </div>
+    <div class="grid">
+      <div><label>工作内容</label><textarea id="daily-content"></textarea></div>
+      <div><label>进展说明</label><textarea id="daily-progress"></textarea></div>
+      <div><label>证据链接或说明</label><textarea id="daily-evidence"></textarea></div>
+      <div><label>阻塞问题</label><textarea id="daily-blockers"></textarea></div>
+      <div><label>需要协助</label><textarea id="daily-support"></textarea></div>
+      <div><label>明日计划</label><textarea id="daily-tomorrow"></textarea></div>
+      <div><label>无任务说明</label><textarea id="daily-empty-note" placeholder="没有工作项时填写"></textarea></div>
+    </div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="saveDaily()">提交日报工作项</button>
+      <span id="daily-error" class="error"></span>
+    </div>
+    <div id="daily-list"></div>
+  </section>
+
+  <section id="tab-weekly" class="panel">
+    <div class="section-title"><h2>周报</h2><span class="hint">从日报自动汇总，组员补充判断和下周计划</span></div>
+    <div class="grid">
+      <div><label>周开始日期 *</label><input id="week-start" type="date"></div>
+      <div><label>周结束日期 *</label><input id="week-end" type="date"></div>
+      <div><label>填写人 *</label><input id="week-user"></div>
+    </div>
+    <div class="grid">
+      <div><label>风险阻塞</label><textarea id="week-risk"></textarea></div>
+      <div><label>下周计划</label><textarea id="week-plan"></textarea></div>
+      <div><label>需要决策事项</label><textarea id="week-decision"></textarea></div>
+    </div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="generateWeekly()">生成周报草稿</button>
+      <button type="button" onclick="saveWeekly()">保存周报</button>
+      <span id="weekly-error" class="error"></span>
+    </div>
+    <textarea id="weekly-draft" class="summary-box"></textarea>
+    <div id="weekly-list"></div>
+  </section>
+
+  <section id="tab-summary" class="panel">
+    <div class="section-title"><h2>月度总结</h2><span class="hint">组长月底生成 Markdown 草稿</span></div>
+    <div class="row-actions">
+      <button class="primary" type="button" onclick="generateSummary()">生成总结草稿</button>
+      <button type="button" onclick="copySummary()">复制 Markdown</button>
+      <button type="button" onclick="downloadSummary()">下载 Markdown</button>
+      <span id="summary-status" class="status"></span>
+    </div>
+    <textarea id="summary-draft" class="summary-box"></textarea>
+  </section>
+</main>
+
+<script>
+const APP_NAME = 'monthly-goal-tracking-tool';
+const DATA_VERSION = 1;
+const STORAGE_KEY = 'monthly-goal-tracking-tool:v1';
+let activeTab = 'dashboard';
+let state = emptyState();
+let editingTaskId = '';
+let editingInsertId = '';
+
+function emptyState() {
+  const now = isoNow();
+  return {
+    tool: APP_NAME,
+    dataVersion: DATA_VERSION,
+    updatedAt: now,
+    monthCycle: null,
+    objectives: [],
+    keyResults: [],
+    tasks: [],
+    insertTasks: [],
+    dailyReports: [],
+    weeklyReports: [],
+    risks: [],
+    summaryDraft: ''
+  };
+}
+
+function isoNow() { return new Date().toISOString(); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function byId(id) { return document.getElementById(id); }
+function val(id) { return (byId(id).value || '').trim(); }
+function num(id) { return parseFloat(byId(id).value) || 0; }
+function setVal(id, v) { byId(id).value = v == null ? '' : v; }
+function id(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+function touch(obj) { if (!obj.createdAt) obj.createdAt = isoNow(); obj.updatedAt = isoNow(); return obj; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(n) { return Number(n || 0).toFixed(Number(n || 0) % 1 === 0 ? 0 : 1); }
+function pct(part, total) { return total > 0 ? Math.round(part / total * 100) : 0; }
+function statusClass(s) { return s === '绿' || s === '已完成' || s === '完成' ? 'green' : s === '黄' || s === '延期' ? 'yellow' : s === '红' || s === '阻塞' ? 'red' : 'blue'; }
+function msg(text) { byId('global-status').textContent = text; }
+function clearMsg(id) { byId(id).textContent = ''; document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error')); }
+function mark(id) { byId(id).classList.add('field-error'); }
+
+function showTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  byId('tab-' + name).classList.add('active');
+  const idx = ['dashboard','cycle','objective','task','insert','daily','weekly','summary'].indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  render();
+}
+
+function render() {
+  state.updatedAt = state.updatedAt || isoNow();
+  fillSelects();
+  renderDashboard();
+  renderCycle();
+  renderObjectives();
+  renderTasks();
+  renderInserts();
+  renderDaily();
+  renderWeeklyList();
+  byId('summary-draft').value = state.summaryDraft || byId('summary-draft').value || '';
+}
+
+function fillOptions(select, items, blank) {
+  const current = select.value;
+  select.innerHTML = '';
+  if (blank !== false) select.appendChild(new Option('无', ''));
+  items.forEach(item => select.appendChild(new Option(item.label, item.value)));
+  if (Array.from(select.options).some(o => o.value === current)) select.value = current;
+}
+
+function fillSelects() {
+  const objectives = state.objectives.map(o => ({ value: o.id, label: o.objectiveId + ' ' + o.title }));
+  const krs = state.keyResults.map(k => ({ value: k.id, label: k.krCode + ' ' + k.title }));
+  const tasks = state.tasks.map(t => ({ value: t.id, label: t.taskCode + ' ' + t.name }));
+  const inserts = state.insertTasks.map(i => ({ value: i.id, label: i.insertCode + ' ' + i.title }));
+  ['task-objective','insert-objective','daily-objective','filter-objective'].forEach(x => fillOptions(byId(x), objectives));
+  ['task-kr','daily-kr'].forEach(x => fillOptions(byId(x), krs));
+  ['task-insert','daily-insert'].forEach(x => fillOptions(byId(x), inserts));
+  ['insert-replaced','daily-task'].forEach(x => fillOptions(byId(x), tasks));
+}
+
+function saveCycle() {
+  clearMsg('cycle-error');
+  ['cycle-name-input','cycle-start','cycle-end','cycle-owner'].forEach(x => byId(x).classList.remove('field-error'));
+  let ok = true;
+  ['cycle-name-input','cycle-start','cycle-end','cycle-owner'].forEach(x => { if (!val(x)) { mark(x); ok = false; } });
+  if (!ok) { byId('cycle-error').textContent = '请填写周期名称、开始日期、结束日期和负责人。'; return; }
+  const previous = state.monthCycle || {};
+  state.monthCycle = touch({
+    id: previous.id || id('cycle'),
+    cycleId: val('cycle-start').slice(0, 7),
+    name: val('cycle-name-input'),
+    startDate: val('cycle-start'),
+    endDate: val('cycle-end'),
+    owner: val('cycle-owner'),
+    plannedCapacityHours: num('cycle-capacity'),
+    bufferRatio: num('cycle-buffer'),
+    status: val('cycle-status'),
+    createdAt: previous.createdAt
+  });
+  msg('月度周期已保存');
+  render();
+}
+
+function renderCycle() {
+  const c = state.monthCycle;
+  byId('cycle-name').textContent = c ? c.name + ' · ' + c.status : '未创建月度周期';
+  if (!c || activeTab !== 'cycle') return;
+  setVal('cycle-name-input', c.name);
+  setVal('cycle-start', c.startDate);
+  setVal('cycle-end', c.endDate);
+  setVal('cycle-owner', c.owner);
+  setVal('cycle-capacity', c.plannedCapacityHours);
+  setVal('cycle-buffer', c.bufferRatio);
+  setVal('cycle-status', c.status);
+}
+
+function saveObjective() {
+  clearMsg('objective-error');
+  ['objective-title','objective-owner','objective-definition','kr-title','kr-criteria'].forEach(x => byId(x).classList.remove('field-error'));
+  let ok = true;
+  ['objective-title','objective-owner','objective-definition'].forEach(x => { if (!val(x)) { mark(x); ok = false; } });
+  const editing = val('objective-edit-id');
+  const hasExistingKr = editing && state.keyResults.some(k => k.objectiveId === editing);
+  if (!hasExistingKr && (!val('kr-title') || !val('kr-criteria'))) {
+    ['kr-title','kr-criteria'].forEach(mark);
+    ok = false;
+  }
+  if (!ok) {
+    byId('objective-error').textContent = '目标必须包含名称、负责人、完成定义和至少一个 KR。';
+    return;
+  }
+  let obj = state.objectives.find(o => o.id === editing);
+  if (!obj) {
+    obj = { id: id('obj'), objectiveId: 'O' + (state.objectives.length + 1), createdAt: isoNow() };
+    state.objectives.push(obj);
+  }
+  Object.assign(obj, {
+    title: val('objective-title'),
+    type: val('objective-type'),
+    background: val('objective-background'),
+    completionDefinition: val('objective-definition'),
+    owner: val('objective-owner'),
+    collaborators: val('objective-collab'),
+    weight: num('objective-weight'),
+    status: val('objective-status'),
+    progressPercent: num('objective-progress'),
+    conclusion: val('objective-conclusion'),
+    conclusionSummary: val('objective-summary')
+  });
+  touch(obj);
+  if (val('kr-title') && val('kr-criteria')) createKr(obj.id);
+  resetObjectiveForm();
+  msg('目标已保存');
+  render();
+}
+
+function createKr(objectiveId) {
+  const objective = state.objectives.find(o => o.id === objectiveId);
+  const count = state.keyResults.filter(k => k.objectiveId === objectiveId).length + 1;
+  state.keyResults.push(touch({
+    id: id('kr'),
+    krCode: (objective ? objective.objectiveId : 'O') + '-KR' + count,
+    objectiveId,
+    title: val('kr-title'),
+    acceptanceCriteria: val('kr-criteria'),
+    owner: val('kr-owner'),
+    weight: num('kr-weight'),
+    progressPercent: num('kr-progress'),
+    status: val('kr-status'),
+    evidenceSummary: val('kr-evidence'),
+    evidenceRequired: !!val('kr-evidence')
+  }));
+}
+
+function addKrToSelected() {
+  clearMsg('objective-error');
+  const objectiveId = val('objective-edit-id') || (state.objectives[0] && state.objectives[0].id);
+  if (!objectiveId || !val('kr-title') || !val('kr-criteria')) {
+    byId('objective-error').textContent = '请选择目标并填写 KR 标题和验收标准。';
+    return;
+  }
+  createKr(objectiveId);
+  ['kr-title','kr-criteria','kr-owner','kr-evidence'].forEach(x => setVal(x, ''));
+  setVal('kr-weight', 0); setVal('kr-progress', 0);
+  msg('KR 已新增');
+  render();
+}
+
+function editObjective(objectiveId) {
+  const o = state.objectives.find(x => x.id === objectiveId);
+  if (!o) return;
+  setVal('objective-edit-id', o.id);
+  setVal('objective-title', o.title);
+  setVal('objective-type', o.type);
+  setVal('objective-owner', o.owner);
+  setVal('objective-collab', o.collaborators);
+  setVal('objective-weight', o.weight);
+  setVal('objective-progress', o.progressPercent);
+  setVal('objective-status', o.status);
+  setVal('objective-conclusion', o.conclusion);
+  setVal('objective-background', o.background);
+  setVal('objective-definition', o.completionDefinition);
+  setVal('objective-summary', o.conclusionSummary);
+  showTab('objective');
+}
+
+function resetObjectiveForm() {
+  ['objective-edit-id','objective-title','objective-owner','objective-collab','objective-background','objective-definition','objective-summary','kr-title','kr-criteria','kr-owner','kr-evidence'].forEach(x => setVal(x, ''));
+  setVal('objective-weight', 0); setVal('objective-progress', 0); setVal('kr-weight', 0); setVal('kr-progress', 0);
+}
+
+function renderObjectives() {
+  if (!state.objectives.length) {
+    byId('objective-list').innerHTML = '<p class="hint">暂无目标。</p>';
+    return;
+  }
+  byId('objective-list').innerHTML = '<table class="list-table"><thead><tr><th>目标</th><th>负责人</th><th>状态</th><th>进度</th><th>KR</th><th>完成定义</th><th>操作</th></tr></thead><tbody>' +
+    state.objectives.map(o => {
+      const krs = state.keyResults.filter(k => k.objectiveId === o.id);
+      return '<tr><td>' + esc(o.objectiveId + ' ' + o.title) + '</td><td>' + esc(o.owner) + '</td><td><span class="badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span></td><td><div class="progress"><span style="width:' + Math.min(100, o.progressPercent || 0) + '%"></span></div>' + fmt(o.progressPercent) + '%</td><td>' + krs.map(k => esc(k.krCode + ' ' + k.title)).join('<br>') + '</td><td>' + esc(o.completionDefinition) + '</td><td><button type="button" onclick="editObjective(\'' + o.id + '\')">编辑</button></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+function syncTaskRules() {}
+function saveTask() {
+  clearMsg('task-error');
+  ['task-name','task-owner','task-due','task-est','task-objective','task-insert'].forEach(x => byId(x).classList.remove('field-error'));
+  let ok = true;
+  ['task-name','task-owner','task-due','task-est'].forEach(x => { if (!val(x)) { mark(x); ok = false; } });
+  if (val('task-type') === '目标任务' && !val('task-objective')) { mark('task-objective'); ok = false; }
+  if (val('task-type') === '插单任务' && !val('task-insert')) { mark('task-insert'); ok = false; }
+  if (!ok) { byId('task-error').textContent = '请补齐任务必填字段和必要关联。'; return; }
+  let task = state.tasks.find(t => t.id === editingTaskId);
+  if (!task) {
+    const prefix = val('task-type') === '插单任务' ? 'I-T' : val('task-type') === '日常维护' ? 'M-T' : 'O-T';
+    task = { id: id('task'), taskCode: prefix + String(state.tasks.length + 1).padStart(2, '0'), createdAt: isoNow() };
+    state.tasks.push(task);
+  }
+  Object.assign(task, {
+    cycleId: state.monthCycle && state.monthCycle.id,
+    objectiveId: val('task-objective'),
+    krId: val('task-kr'),
+    insertId: val('task-insert'),
+    name: val('task-name'),
+    taskType: val('task-type'),
+    owner: val('task-owner'),
+    plannedStartDate: val('task-start'),
+    plannedDueDate: val('task-due'),
+    estimatedHours: num('task-est'),
+    actualHours: num('task-actual'),
+    priority: val('task-priority'),
+    status: val('task-status'),
+    progressPercent: num('task-progress'),
+    evidenceUrl: val('task-evidence'),
+    deviationReason: val('task-deviation')
+  });
+  touch(task);
+  editingTaskId = '';
+  ['task-name','task-owner','task-start','task-due','task-est','task-actual','task-evidence','task-deviation'].forEach(x => setVal(x, ''));
+  msg('任务已保存');
+  render();
+}
+
+function editTask(taskId) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  editingTaskId = t.id;
+  setVal('task-name', t.name);
+  setVal('task-type', t.taskType);
+  setVal('task-objective', t.objectiveId);
+  setVal('task-kr', t.krId);
+  setVal('task-insert', t.insertId);
+  setVal('task-owner', t.owner);
+  setVal('task-start', t.plannedStartDate);
+  setVal('task-due', t.plannedDueDate);
+  setVal('task-est', t.estimatedHours);
+  setVal('task-actual', t.actualHours);
+  setVal('task-priority', t.priority);
+  setVal('task-status', t.status);
+  setVal('task-progress', t.progressPercent);
+  setVal('task-evidence', t.evidenceUrl);
+  setVal('task-deviation', t.deviationReason);
+  showTab('task');
+}
+
+function deleteTask(taskId) {
+  if (!confirm('确认删除该任务？')) return;
+  state.tasks = state.tasks.filter(t => t.id !== taskId);
+  state.insertTasks.forEach(i => { if (i.replacedTaskId === taskId) i.replacedTaskId = ''; });
+  msg('任务已删除');
+  render();
+}
+
+function taskMatches(t) {
+  return (!val('filter-objective') || t.objectiveId === val('filter-objective')) &&
+    (!val('filter-owner') || (t.owner || '').includes(val('filter-owner'))) &&
+    (!val('filter-status') || t.status === val('filter-status')) &&
+    (!val('filter-priority') || t.priority === val('filter-priority')) &&
+    (!val('filter-type') || t.taskType === val('filter-type'));
+}
+
+function renderTasks() {
+  const rows = state.tasks.filter(taskMatches);
+  byId('task-list').innerHTML = rows.length ? '<table class="list-table"><thead><tr><th>编号</th><th>名称</th><th>类型</th><th>负责人</th><th>状态</th><th>优先级</th><th>工时</th><th>关联</th><th>操作</th></tr></thead><tbody>' +
+    rows.map(t => '<tr><td>' + esc(t.taskCode) + '</td><td>' + esc(t.name) + '</td><td>' + esc(t.taskType) + '</td><td>' + esc(t.owner) + '</td><td><span class="badge ' + statusClass(t.status) + '">' + esc(t.status) + '</span></td><td>' + esc(t.priority) + '</td><td>' + fmt(t.actualHours) + '/' + fmt(t.estimatedHours) + 'h</td><td>' + esc(labelFor(t.objectiveId, 'objective')) + ' ' + esc(labelFor(t.insertId, 'insert')) + '</td><td><button type="button" onclick="editTask(&quot;' + t.id + '&quot;)">编辑</button> <button class="danger" type="button" onclick="deleteTask(&quot;' + t.id + '&quot;)">删除</button></td></tr>').join('') +
+    '</tbody></table>' : '<p class="hint">暂无任务。</p>';
+}
+
+function saveInsert() {
+  clearMsg('insert-error');
+  ['insert-title','insert-owner','insert-est','insert-impact','insert-replaced'].forEach(x => byId(x).classList.remove('field-error'));
+  let ok = true;
+  ['insert-title','insert-owner','insert-est'].forEach(x => { if (!val(x)) { mark(x); ok = false; } });
+  if (num('insert-est') > 8 && !val('insert-impact')) { mark('insert-impact'); ok = false; }
+  if (num('insert-est') > 16 && !val('insert-replaced')) { mark('insert-replaced'); ok = false; }
+  if (!ok) { byId('insert-error').textContent = '请补齐插单必填字段；超过 8h 需影响说明，超过 16h 需替换或延期任务。'; return; }
+  let insert = state.insertTasks.find(i => i.id === editingInsertId);
+  if (!insert) {
+    const cycleCode = state.monthCycle && state.monthCycle.cycleId ? state.monthCycle.cycleId.replace('-', '') : '000000';
+    insert = { id: id('insert'), insertCode: 'I-' + cycleCode + '-' + String(state.insertTasks.length + 1).padStart(2, '0'), createdAt: isoNow() };
+    state.insertTasks.push(insert);
+  }
+  Object.assign(insert, {
+    cycleId: state.monthCycle && state.monthCycle.id,
+    date: val('insert-date') || today(),
+    source: val('insert-source'),
+    title: val('insert-title'),
+    insertType: val('insert-type'),
+    priority: val('insert-priority'),
+    relatedObjectiveId: val('insert-objective'),
+    owner: val('insert-owner'),
+    estimatedHours: num('insert-est'),
+    actualHours: num('insert-actual'),
+    impactDescription: val('insert-impact'),
+    handlingStrategy: val('insert-strategy'),
+    replacedTaskId: val('insert-replaced'),
+    decisionMaker: val('insert-decision'),
+    status: val('insert-status')
+  });
+  touch(insert);
+  editingInsertId = '';
+  ['insert-title','insert-owner','insert-est','insert-actual','insert-impact','insert-decision'].forEach(x => setVal(x, ''));
+  msg('插单已保存');
+  render();
+}
+
+function editInsert(insertId) {
+  const i = state.insertTasks.find(x => x.id === insertId);
+  if (!i) return;
+  editingInsertId = i.id;
+  setVal('insert-title', i.title);
+  setVal('insert-date', i.date);
+  setVal('insert-source', i.source);
+  setVal('insert-type', i.insertType);
+  setVal('insert-priority', i.priority);
+  setVal('insert-objective', i.relatedObjectiveId);
+  setVal('insert-owner', i.owner);
+  setVal('insert-est', i.estimatedHours);
+  setVal('insert-actual', i.actualHours);
+  setVal('insert-impact', i.impactDescription);
+  setVal('insert-strategy', i.handlingStrategy);
+  setVal('insert-replaced', i.replacedTaskId);
+  setVal('insert-decision', i.decisionMaker);
+  setVal('insert-status', i.status);
+  showTab('insert');
+}
+
+function deleteInsert(insertId) {
+  if (!confirm('确认删除该插单？')) return;
+  state.insertTasks = state.insertTasks.filter(i => i.id !== insertId);
+  state.tasks.forEach(t => { if (t.insertId === insertId) t.insertId = ''; });
+  msg('插单已删除');
+  render();
+}
+
+function renderInserts() {
+  byId('insert-list').innerHTML = state.insertTasks.length ? '<table class="list-table"><thead><tr><th>编号</th><th>名称</th><th>来源</th><th>优先级</th><th>负责人</th><th>工时</th><th>策略</th><th>影响</th><th>操作</th></tr></thead><tbody>' +
+    state.insertTasks.map(i => '<tr><td>' + esc(i.insertCode) + '</td><td>' + esc(i.title) + '</td><td>' + esc(i.source) + '</td><td>' + esc(i.priority) + '</td><td>' + esc(i.owner) + '</td><td>' + fmt(i.actualHours) + '/' + fmt(i.estimatedHours) + 'h</td><td>' + esc(i.handlingStrategy) + '</td><td>' + esc(i.impactDescription) + '</td><td><button type="button" onclick="editInsert(&quot;' + i.id + '&quot;)">编辑</button> <button class="danger" type="button" onclick="deleteInsert(&quot;' + i.id + '&quot;)">删除</button></td></tr>').join('') + '</tbody></table>' : '<p class="hint">暂无插单。</p>';
+}
+
+function syncDailyRules() {}
+function saveDaily() {
+  clearMsg('daily-error');
+  ['daily-date','daily-user','daily-content','daily-objective','daily-task','daily-insert'].forEach(x => byId(x).classList.remove('field-error'));
+  let ok = true;
+  if (!val('daily-date')) { mark('daily-date'); ok = false; }
+  if (!val('daily-user')) { mark('daily-user'); ok = false; }
+  const hasWork = !!val('daily-content');
+  if (!hasWork && !val('daily-empty-note')) { mark('daily-content'); ok = false; }
+  if (hasWork && val('daily-category') === '目标任务' && !val('daily-objective') && !val('daily-kr') && !val('daily-task')) { mark('daily-objective'); mark('daily-task'); ok = false; }
+  if (hasWork && val('daily-category') === '插单任务' && !val('daily-insert')) { mark('daily-insert'); ok = false; }
+  if (!ok) { byId('daily-error').textContent = '日报缺少日期、填写人、工作内容或必要关联。'; return; }
+  const item = touch({
+    id: id('work'),
+    workCategory: val('daily-category'),
+    objectiveId: val('daily-objective'),
+    krId: val('daily-kr'),
+    taskId: val('daily-task'),
+    insertId: val('daily-insert'),
+    content: val('daily-content') || val('daily-empty-note'),
+    actualHours: num('daily-hours'),
+    progressUpdate: val('daily-progress'),
+    evidenceUrl: val('daily-evidence')
+  });
+  state.dailyReports.push(touch({
+    id: id('daily'),
+    reportDate: val('daily-date'),
+    user: val('daily-user'),
+    cycleId: state.monthCycle && state.monthCycle.id,
+    workItems: [item],
+    blockers: val('daily-blockers'),
+    supportNeeded: val('daily-support'),
+    tomorrowPlan: val('daily-tomorrow'),
+    emptyNote: val('daily-empty-note'),
+    submittedAt: isoNow()
+  }));
+  if (val('daily-blockers')) {
+    state.risks.push(touch({
+      id: id('risk'),
+      title: val('daily-blockers').slice(0, 40),
+      description: val('daily-blockers'),
+      objectiveId: val('daily-objective'),
+      taskId: val('daily-task'),
+      severity: '中',
+      owner: val('daily-user'),
+      supportNeededFrom: val('daily-support'),
+      dueDate: '',
+      status: '未处理'
+    }));
+  }
+  ['daily-content','daily-progress','daily-evidence','daily-blockers','daily-support','daily-tomorrow','daily-empty-note','daily-hours'].forEach(x => setVal(x, ''));
+  msg('日报已提交');
+  render();
+}
+
+function renderDaily() {
+  const rows = state.dailyReports.slice().reverse();
+  byId('daily-list').innerHTML = rows.length ? '<table class="list-table"><thead><tr><th>日期</th><th>填写人</th><th>归属</th><th>关联</th><th>内容</th><th>工时</th><th>阻塞</th></tr></thead><tbody>' +
+    rows.map(r => {
+      const w = r.workItems[0] || {};
+      return '<tr><td>' + esc(r.reportDate) + '</td><td>' + esc(r.user) + '</td><td>' + esc(w.workCategory) + '</td><td>' + esc(labelFor(w.objectiveId, 'objective') || labelFor(w.insertId, 'insert') || labelFor(w.taskId, 'task')) + '</td><td>' + esc(w.content) + '</td><td>' + fmt(w.actualHours) + 'h</td><td>' + esc(r.blockers) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="hint">暂无日报。</p>';
+}
+
+function generateWeekly() {
+  clearMsg('weekly-error');
+  if (!val('week-start') || !val('week-end') || !val('week-user')) {
+    byId('weekly-error').textContent = '请填写周开始、周结束和填写人。';
+    return;
+  }
+  const reports = state.dailyReports.filter(r => r.reportDate >= val('week-start') && r.reportDate <= val('week-end'));
+  const lines = [];
+  lines.push('## 周报');
+  lines.push('');
+  lines.push('- 周期：' + val('week-start') + ' 至 ' + val('week-end'));
+  lines.push('- 填写人：' + val('week-user'));
+  lines.push('');
+  lines.push('### 1. 本周完成');
+  const work = reports.flatMap(r => r.workItems.map(w => ({ report: r, work: w })));
+  if (!work.length) lines.push('- 无日报记录');
+  work.forEach(x => lines.push('- [' + x.work.workCategory + '] ' + x.work.content + '（' + fmt(x.work.actualHours) + 'h，' + (labelFor(x.work.objectiveId, 'objective') || labelFor(x.work.insertId, 'insert') || labelFor(x.work.taskId, 'task') || '未关联') + '）'));
+  lines.push('');
+  lines.push('### 2. 对月度目标的贡献');
+  state.objectives.forEach(o => {
+    const count = work.filter(x => x.work.objectiveId === o.id).length;
+    if (count) lines.push('- ' + o.objectiveId + ' ' + o.title + '：本周关联工作 ' + count + ' 条，当前进度 ' + fmt(o.progressPercent) + '%，状态 ' + o.status);
+  });
+  lines.push('');
+  lines.push('### 3. 本周插单情况');
+  const insertHours = sum(work.filter(x => x.work.workCategory === '插单任务'), x => x.work.actualHours);
+  lines.push('- 插单工作项：' + work.filter(x => x.work.workCategory === '插单任务').length + ' 条，实际工时 ' + fmt(insertHours) + 'h');
+  lines.push('');
+  lines.push('### 4. 风险与阻塞');
+  lines.push(val('week-risk') || reports.map(r => r.blockers).filter(Boolean).join('；') || '无');
+  lines.push('');
+  lines.push('### 5. 下周计划');
+  lines.push(val('week-plan') || reports.map(r => r.tomorrowPlan).filter(Boolean).join('；') || '无');
+  lines.push('');
+  lines.push('### 6. 需要组长决策事项');
+  lines.push(val('week-decision') || '无');
+  byId('weekly-draft').value = lines.join('\n');
+}
+
+function saveWeekly() {
+  if (!byId('weekly-draft').value.trim()) generateWeekly();
+  if (!byId('weekly-draft').value.trim()) return;
+  state.weeklyReports.push(touch({
+    id: id('weekly'),
+    weekStartDate: val('week-start'),
+    weekEndDate: val('week-end'),
+    user: val('week-user'),
+    cycleId: state.monthCycle && state.monthCycle.id,
+    draft: byId('weekly-draft').value,
+    riskSummary: val('week-risk'),
+    nextWeekPlan: val('week-plan'),
+    decisionNeeded: val('week-decision'),
+    submittedAt: isoNow()
+  }));
+  msg('周报已保存');
+  render();
+}
+
+function renderWeeklyList() {
+  byId('weekly-list').innerHTML = state.weeklyReports.length ? '<table class="list-table"><thead><tr><th>周期</th><th>填写人</th><th>提交时间</th></tr></thead><tbody>' +
+    state.weeklyReports.slice().reverse().map(w => '<tr><td>' + esc(w.weekStartDate + ' 至 ' + w.weekEndDate) + '</td><td>' + esc(w.user) + '</td><td>' + esc(w.submittedAt) + '</td></tr>').join('') + '</tbody></table>' : '';
+}
+
+function stats() {
+  const doneObj = state.objectives.filter(o => o.status === '已完成' || o.conclusion === '完成').length;
+  const riskObj = state.objectives.filter(o => o.status === '红' || o.status === '黄').length;
+  const taskDone = state.tasks.filter(t => t.status === '完成').length;
+  const totalTaskHours = sum(state.tasks, t => t.actualHours) + sum(state.dailyReports.flatMap(r => r.workItems), w => w.actualHours);
+  const insertHours = sum(state.insertTasks, i => i.actualHours) + sum(state.dailyReports.flatMap(r => r.workItems).filter(w => w.workCategory === '插单任务'), w => w.actualHours);
+  const objectiveHours = sum(state.dailyReports.flatMap(r => r.workItems).filter(w => w.workCategory === '目标任务'), w => w.actualHours);
+  const maintenanceHours = sum(state.dailyReports.flatMap(r => r.workItems).filter(w => w.workCategory === '日常维护'), w => w.actualHours);
+  const capacity = state.monthCycle ? state.monthCycle.plannedCapacityHours : 0;
+  return { doneObj, riskObj, taskDone, totalTaskHours, insertHours, objectiveHours, maintenanceHours, insertPct: pct(insertHours, capacity || totalTaskHours) };
+}
+
+function renderDashboard() {
+  const s = stats();
+  const statItems = [
+    ['目标总数', state.objectives.length],
+    ['完成目标', s.doneObj],
+    ['风险目标', s.riskObj],
+    ['任务完成率', state.tasks.length ? pct(s.taskDone, state.tasks.length) + '%' : '0%'],
+    ['插单数量', state.insertTasks.length],
+    ['插单工时', fmt(s.insertHours) + 'h'],
+    ['插单占比', s.insertPct + '%'],
+    ['目标/插单/维护', fmt(s.objectiveHours) + '/' + fmt(s.insertHours) + '/' + fmt(s.maintenanceHours) + 'h']
+  ];
+  byId('dashboard-stats').innerHTML = statItems.map(x => '<div class="stat"><span>' + esc(x[0]) + '</span><strong>' + esc(x[1]) + '</strong></div>').join('');
+  const warn = s.insertPct > 20 ? '<p class="error">插单工时占比已超过 20%，建议重新评估月度目标。</p>' : '';
+  byId('dashboard-objectives').innerHTML = warn + (state.objectives.length ? '<table><thead><tr><th>目标</th><th>状态</th><th>进度</th><th>负责人</th><th>结论</th></tr></thead><tbody>' +
+    state.objectives.map(o => '<tr><td>' + esc(o.objectiveId + ' ' + o.title) + '</td><td><span class="badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span></td><td><div class="progress"><span style="width:' + Math.min(100, o.progressPercent || 0) + '%"></span></div>' + fmt(o.progressPercent) + '%</td><td>' + esc(o.owner) + '</td><td>' + esc(o.conclusionSummary || o.conclusion || '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">暂无目标。</p>');
+  const blockers = state.risks.filter(r => r.status !== '已解决' && r.status !== '已关闭');
+  byId('dashboard-blockers').innerHTML = blockers.length ? '<table><thead><tr><th>风险</th><th>负责人</th><th>需要支持</th><th>状态</th></tr></thead><tbody>' +
+    blockers.map(r => '<tr><td>' + esc(r.description || r.title) + '</td><td>' + esc(r.owner) + '</td><td>' + esc(r.supportNeededFrom) + '</td><td><span class="badge ' + statusClass(r.status) + '">' + esc(r.status) + '</span></td></tr>').join('') + '</tbody></table>' : '<p class="hint">暂无未解决阻塞。</p>';
+}
+
+function generateSummary() {
+  const s = stats();
+  const c = state.monthCycle || {};
+  const lines = [];
+  lines.push('# ' + (c.name || '月度目标') + '月度总结');
+  lines.push('');
+  lines.push('## 1. 本月目标达成情况');
+  lines.push('');
+  lines.push('| 目标编号 | 月度目标 | 完成度 | 结论 | 主要证据 |');
+  lines.push('|---|---|---:|---|---|');
+  state.objectives.forEach(o => {
+    const evidence = state.keyResults.filter(k => k.objectiveId === o.id).map(k => k.evidenceSummary).filter(Boolean).join('；') || o.completionDefinition || '';
+    lines.push('| ' + md(o.objectiveId) + ' | ' + md(o.title) + ' | ' + fmt(o.progressPercent) + '% | ' + md(o.conclusion || o.status) + ' | ' + md(evidence) + ' |');
+  });
+  lines.push('');
+  lines.push('## 2. 目标偏差原因');
+  lines.push('');
+  lines.push('| 目标编号 | 偏差说明 | 主要原因 | 后续措施 |');
+  lines.push('|---|---|---|---|');
+  state.objectives.forEach(o => lines.push('| ' + md(o.objectiveId) + ' | ' + md(o.conclusionSummary || '待补充') + ' | ' + md(relatedDeviations(o.id) || '待补充') + ' | 待补充 |'));
+  lines.push('');
+  lines.push('## 3. 插单统计');
+  lines.push('');
+  lines.push('| 指标 | 数值 |');
+  lines.push('|---|---:|');
+  lines.push('| 插单数量 | ' + state.insertTasks.length + ' 项 |');
+  lines.push('| 插单总工时 | ' + fmt(s.insertHours) + ' 小时 |');
+  lines.push('| 插单工时占比 | ' + s.insertPct + '% |');
+  lines.push('| 替换原计划任务 | ' + state.insertTasks.filter(i => i.replacedTaskId).length + ' 项 |');
+  lines.push('');
+  lines.push('## 4. 下月改进措施');
+  lines.push('');
+  lines.push('1. 月初目标排布保留合理插单缓冲。');
+  lines.push('2. P1/P0 插单必须明确影响对象和替换任务。');
+  lines.push('3. 周例会重点跟踪黄灯、红灯目标和未解决阻塞。');
+  state.summaryDraft = lines.join('\n');
+  byId('summary-draft').value = state.summaryDraft;
+  byId('summary-status').textContent = '总结草稿已生成';
+  renderDashboard();
+}
+
+function relatedDeviations(objectiveId) {
+  const taskReasons = state.tasks.filter(t => t.objectiveId === objectiveId && t.deviationReason).map(t => t.taskCode + '：' + t.deviationReason);
+  const insertReasons = state.insertTasks.filter(i => i.relatedObjectiveId === objectiveId && i.impactDescription).map(i => i.insertCode + '：' + i.impactDescription);
+  return taskReasons.concat(insertReasons).join('；');
+}
+
+async function copySummary() {
+  const text = byId('summary-draft').value || state.summaryDraft;
+  if (!text) { byId('summary-status').textContent = '请先生成总结草稿'; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    byId('summary-status').textContent = 'Markdown 已复制';
+  } catch (e) {
+    byId('summary-draft').select();
+    document.execCommand('copy');
+    byId('summary-status').textContent = '已尝试复制，请必要时手动复制';
+  }
+}
+
+function downloadSummary() {
+  const text = byId('summary-draft').value || state.summaryDraft;
+  if (!text) { byId('summary-status').textContent = '请先生成总结草稿'; return; }
+  downloadFile((state.monthCycle && state.monthCycle.cycleId || 'monthly') + '_月度总结.md', text, 'text/markdown;charset=utf-8');
+}
+
+function saveLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  msg('已保存到浏览器本地');
+}
+
+function loadLocal() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) { msg('没有找到本地保存数据'); return; }
+  try {
+    const next = JSON.parse(raw);
+    validateData(next);
+    state = next;
+    msg('已加载本地数据');
+    render();
+  } catch (e) {
+    msg('本地数据无法加载：' + e.message);
+  }
+}
+
+function clearAll() {
+  if (!confirm('确认清空当前页面数据？本地保存不会自动删除。')) return;
+  state = emptyState();
+  render();
+  msg('页面数据已清空');
+}
+
+function exportJson() {
+  const exportedBy = (state.monthCycle && state.monthCycle.owner) || val('daily-user') || val('week-user') || '未填写';
+  const pack = {
+    tool: APP_NAME,
+    dataVersion: DATA_VERSION,
+    exportedAt: isoNow(),
+    exportedBy,
+    data: state
+  };
+  const name = (state.monthCycle && state.monthCycle.cycleId || today()) + '_月度目标跟踪_' + exportedBy + '.json';
+  downloadFile(name, JSON.stringify(pack, null, 2), 'application/json;charset=utf-8');
+  msg('JSON 已导出');
+}
+
+function importJson(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const before = JSON.stringify(state);
+    try {
+      const pack = JSON.parse(reader.result);
+      if (pack.tool !== APP_NAME || pack.dataVersion !== DATA_VERSION || !pack.data) throw new Error('文件不是当前工具支持的数据格式');
+      validateData(pack.data);
+      const result = mergeData(pack.data);
+      const text = '导入预览：新增 ' + result.added + '，覆盖 ' + result.updated + '，跳过 ' + result.skipped + '。是否确认？';
+      if (!confirm(text)) { state = JSON.parse(before); msg('已取消导入'); render(); return; }
+      msg('导入完成：新增 ' + result.added + '，覆盖 ' + result.updated + '，跳过 ' + result.skipped);
+      render();
+    } catch (e) {
+      state = JSON.parse(before);
+      msg('导入失败：' + e.message);
+      render();
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function validateData(data) {
+  const arrays = ['objectives','keyResults','tasks','insertTasks','dailyReports','weeklyReports','risks'];
+  if (!data || data.tool !== APP_NAME || data.dataVersion !== DATA_VERSION) throw new Error('缺少工具名称或数据版本不兼容');
+  arrays.forEach(name => { if (!Array.isArray(data[name])) throw new Error('缺少数据集合：' + name); });
+}
+
+function mergeData(incoming) {
+  const result = { added: 0, updated: 0, skipped: 0 };
+  if (incoming.monthCycle) {
+    if (!state.monthCycle) { state.monthCycle = incoming.monthCycle; result.added++; }
+    else if (isNewer(incoming.monthCycle, state.monthCycle)) { state.monthCycle = incoming.monthCycle; result.updated++; }
+    else result.skipped++;
+  }
+  ['objectives','keyResults','tasks','insertTasks','dailyReports','weeklyReports','risks'].forEach(name => mergeArray(name, incoming[name], result));
+  if (isNewer({ updatedAt: incoming.updatedAt }, { updatedAt: state.updatedAt })) state.updatedAt = incoming.updatedAt;
+  return result;
+}
+
+function mergeArray(name, rows, result) {
+  rows.forEach(row => {
+    if (!row.id) { result.skipped++; return; }
+    const idx = state[name].findIndex(x => x.id === row.id);
+    if (idx < 0) { state[name].push(row); result.added++; return; }
+    if (isNewer(row, state[name][idx])) { state[name][idx] = row; result.updated++; }
+    else result.skipped++;
+  });
+}
+
+function isNewer(a, b) {
+  return new Date(a.updatedAt || 0).getTime() > new Date(b.updatedAt || 0).getTime();
+}
+
+function downloadFile(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function labelFor(value, type) {
+  if (!value) return '';
+  if (type === 'objective') {
+    const o = state.objectives.find(x => x.id === value);
+    return o ? o.objectiveId + ' ' + o.title : '';
+  }
+  if (type === 'insert') {
+    const i = state.insertTasks.find(x => x.id === value);
+    return i ? i.insertCode + ' ' + i.title : '';
+  }
+  if (type === 'task') {
+    const t = state.tasks.find(x => x.id === value);
+    return t ? t.taskCode + ' ' + t.name : '';
+  }
+  return '';
+}
+
+function sum(rows, fn) { return rows.reduce((total, row) => total + (parseFloat(fn(row)) || 0), 0); }
+function md(s) { return String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>'); }
+
+function initDates() {
+  setVal('cycle-start', today().slice(0, 8) + '01');
+  setVal('cycle-end', today());
+  setVal('insert-date', today());
+  setVal('daily-date', today());
+  setVal('week-start', today());
+  setVal('week-end', today());
+}
+
+initDates();
+render();
+</script>
+</body>
+</html>
